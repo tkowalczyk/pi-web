@@ -93,8 +93,32 @@ export async function getDeliveryLogFiltered(opts: {
 	status?: string;
 	limit?: number;
 }) {
+	return getDeliveryLogFilteredWithConditions(opts, []);
+}
+
+export async function getDeliveryLogFilteredForHousehold(
+	householdId: number,
+	opts: {
+		sourceId?: number;
+		status?: string;
+		limit?: number;
+	},
+) {
+	return getDeliveryLogFilteredWithConditions(opts, [
+		eq(notificationSources.householdId, householdId),
+	]);
+}
+
+async function getDeliveryLogFilteredWithConditions(
+	opts: {
+		sourceId?: number;
+		status?: string;
+		limit?: number;
+	},
+	baseConditions: ReturnType<typeof eq>[],
+) {
 	const db = getDb();
-	const conditions = [];
+	const conditions = [...baseConditions];
 	if (opts.sourceId) {
 		conditions.push(eq(deliveryLog.sourceId, opts.sourceId));
 	}

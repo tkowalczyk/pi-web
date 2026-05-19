@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { protectedFunctionMiddleware } from "@/core/middleware/auth";
-import { getDeliveryLogFiltered } from "@repo/data-ops/queries/delivery";
+import { getHouseholdForUser } from "@repo/data-ops/queries/household";
+import { getDeliveryLogFilteredForHousehold } from "@repo/data-ops/queries/delivery";
 import { z } from "zod";
 
 const baseFunction = createServerFn().middleware([protectedFunctionMiddleware]);
@@ -14,7 +15,10 @@ const DeliveryLogInput = z.object({
 export const getMyDeliveryLog = baseFunction
 	.inputValidator((data) => DeliveryLogInput.parse(data))
 	.handler(async (ctx) => {
-		return getDeliveryLogFiltered({
+		const household = await getHouseholdForUser(ctx.context.userId);
+		if (!household) throw new Error("No household found");
+
+		return getDeliveryLogFilteredForHousehold(household.id, {
 			sourceId: ctx.data.sourceId,
 			status: ctx.data.status,
 			limit: ctx.data.limit,
