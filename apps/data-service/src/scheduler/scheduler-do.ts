@@ -6,8 +6,9 @@ import {
 	renderSourceToPayload,
 } from "@/domain/notification";
 import { computeNextAlarmForSource } from "@/domain/source-scheduling";
-import { TelegramChannel } from "@/channels/telegram";
+import { createLoggedTelegramChannel } from "@/channels/logged-telegram";
 import type { DeliveryResult, NotificationChannel } from "@repo/data-ops/channels/port";
+import { initDatabase } from "@repo/data-ops/database/setup";
 
 type SchedulerStatus = "idle" | "scheduled";
 
@@ -28,11 +29,20 @@ interface DeliveryTarget {
 export class SchedulerDO extends DurableObject<Env> {
 	channel: NotificationChannel | null = null;
 
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		initDatabase({
+			host: env.DATABASE_HOST,
+			username: env.DATABASE_USERNAME,
+			password: env.DATABASE_PASSWORD,
+		});
+	}
+
 	private resolveChannel(): NotificationChannel | null {
 		if (this.channel) return this.channel;
 		const botToken = this.env?.TELEGRAM_BOT_TOKEN;
 		if (!botToken) return null;
-		this.channel = new TelegramChannel({ botToken, fetchFn: fetch.bind(globalThis) });
+		this.channel = createLoggedTelegramChannel(botToken, fetch.bind(globalThis));
 		return this.channel;
 	}
 

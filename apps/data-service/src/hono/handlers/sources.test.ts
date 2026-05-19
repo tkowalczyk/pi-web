@@ -58,13 +58,20 @@ vi.mock("@repo/data-ops/queries/household", () => ({
 	}),
 }));
 
+vi.mock("@repo/data-ops/queries/delivery", () => ({
+	insertDeliveryLog: vi.fn().mockResolvedValue({ id: 1 }),
+	insertDeliveryFailure: vi.fn().mockResolvedValue({ id: 1 }),
+}));
+
 import { createNotificationSource } from "@repo/data-ops/queries/notification-sources";
+import { insertDeliveryLog } from "@repo/data-ops/queries/delivery";
 
 describe("sources handler", () => {
 	let app: Hono;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		vi.restoreAllMocks();
 		app = new Hono();
 		app.route("/sources", sourcesApp);
 	});
@@ -193,5 +200,49 @@ describe("sources handler", () => {
 		});
 
 		expect(res.status).toBe(204);
+	});
+
+	it("POST /sources/:id/trigger logs successful Telegram delivery", async () => {
+		const { getNotificationSourceById } = await import(
+			"@repo/data-ops/queries/notification-sources"
+		);
+		vi.mocked(getNotificationSourceById).mockResolvedValueOnce({
+			id: 1,
+			householdId: 10,
+			name: "Wywóz — Kwiatowa",
+			type: "waste_collection",
+			config: {
+				address: "ul. Kwiatowa 5",
+				schedule: [{ type: "szkło", dates: ["2030-04-15"] }],
+			},
+			alertBeforeHours: 18,
+			topicId: 777,
+			enabled: true,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+		} as never);
+		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			new Response(JSON.stringify({ result: { message_id: 123 } }), {
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			}),
+		);
+
+		const res = await app.request(
+			"/sources/1/trigger",
+			{ method: "POST" },
+			{
+				TELEGRAM_BOT_TOKEN: "fake-token",
+				TELEGRAM_GROUP_CHAT_ID: "-100123",
+			},
+		);
+
+		expect(res.status).toBe(200);
+		expect(insertDeliveryLog).toHaveBeenCalledWith({
+			sourceId: 1,
+			channel: "telegram",
+			status: "success",
+			retryCount: 0,
+		});
 	});
 });

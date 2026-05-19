@@ -10,6 +10,7 @@ import { SourceFormInput } from "@repo/data-ops/zod-schema/source-form-schema";
 import { UpdateNotificationSourceInput } from "@repo/data-ops/zod-schema/notification-source";
 import { createSourceWithTopic, type SourceLifecycleDeps } from "@/domain/source-lifecycle";
 import { TelegramChannel } from "@/channels/telegram";
+import { createLoggedTelegramChannel } from "@/channels/logged-telegram";
 import { renderSourceToPayload } from "@/domain/notification";
 import { getTopicMetadata } from "@/domain/source-topic";
 
@@ -173,7 +174,7 @@ sourcesApp.post("/:id/trigger", async (c) => {
 		},
 	);
 
-	const channel = new TelegramChannel({ botToken, fetchFn: fetch.bind(globalThis) });
+	const channel = createLoggedTelegramChannel(botToken, fetch.bind(globalThis));
 
 	// Auto-create topic if missing (backfill for sources created before topic support)
 	let topicId = source.topicId;
