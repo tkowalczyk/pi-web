@@ -14,24 +14,24 @@ export async function insertLead(input: InsertLeadInput) {
 	return rows[0] as (typeof rows)[number];
 }
 
-export async function listLeads() {
+export async function listLeadsForAdmin() {
 	const db = getDb();
 	return await db.select().from(leads).orderBy(desc(leads.createdAt));
 }
 
-export async function updateLeadStatus(id: number, status: LeadStatus) {
+export async function updateLeadStatusForAdmin(id: number, status: LeadStatus) {
 	const db = getDb();
 	const [updated] = await db.update(leads).set({ status }).where(eq(leads.id, id)).returning();
 	return updated;
 }
 
-export async function updateLeadNotes(id: number, notes: string | null) {
+export async function updateLeadNotesForAdmin(id: number, notes: string | null) {
 	const db = getDb();
 	const [updated] = await db.update(leads).set({ notes }).where(eq(leads.id, id)).returning();
 	return updated;
 }
 
-export async function deleteLead(id: number) {
+export async function deleteLeadForAdmin(id: number) {
 	const db = getDb();
 	await db.delete(leads).where(eq(leads.id, id));
 }

@@ -6,6 +6,18 @@ const schedule = [
 	{ type: "papier", dates: ["2026-04-20", "2026-05-04"] },
 ];
 
+function expectNextAlarm(
+	result: ReturnType<typeof computeNextAlarm>,
+	alarmIso: string,
+	scheduledDate: string,
+) {
+	if (!result) {
+		throw new Error("Expected next alarm");
+	}
+	expect(result.alarm.toISOString()).toBe(alarmIso);
+	expect(result.scheduledDate).toBe(scheduledDate);
+}
+
 describe("computeNextAlarm", () => {
 	it("returns correct UTC alarm and collection date for next pickup with alertBeforeHours", () => {
 		// 2026-04-15 collection, alertBeforeHours=18, timezone=Europe/Warsaw (UTC+2 in April)
@@ -13,9 +25,7 @@ describe("computeNextAlarm", () => {
 		const now = new Date("2026-04-10T12:00:00Z");
 		const result = computeNextAlarm(schedule, 18, "Europe/Warsaw", now);
 
-		expect(result).not.toBeNull();
-		expect(result!.alarm.toISOString()).toBe("2026-04-14T04:00:00.000Z");
-		expect(result!.scheduledDate).toBe("2026-04-15");
+		expectNextAlarm(result, "2026-04-14T04:00:00.000Z", "2026-04-15");
 	});
 
 	it("uses alertBeforeHours=6 to fire at 18:00 local of the day before", () => {
@@ -30,18 +40,14 @@ describe("computeNextAlarm", () => {
 			now,
 		);
 
-		expect(result).not.toBeNull();
-		expect(result!.alarm.toISOString()).toBe("2026-04-29T16:00:00.000Z");
-		expect(result!.scheduledDate).toBe("2026-04-30");
+		expectNextAlarm(result, "2026-04-29T16:00:00.000Z", "2026-04-30");
 	});
 
 	it("skips past dates and picks the next future alarm", () => {
 		const now = new Date("2026-04-15T10:00:00Z");
 		const result = computeNextAlarm(schedule, 18, "Europe/Warsaw", now);
 
-		expect(result).not.toBeNull();
-		expect(result!.alarm.toISOString()).toBe("2026-04-19T04:00:00.000Z");
-		expect(result!.scheduledDate).toBe("2026-04-20");
+		expectNextAlarm(result, "2026-04-19T04:00:00.000Z", "2026-04-20");
 	});
 
 	it("returns null when all dates are in the past", () => {
@@ -57,9 +63,7 @@ describe("computeNextAlarm", () => {
 		const now = new Date("2026-03-25T12:00:00Z");
 		const result = computeNextAlarm(springSchedule, 18, "Europe/Warsaw", now);
 
-		expect(result).not.toBeNull();
-		expect(result!.alarm.toISOString()).toBe("2026-03-29T04:00:00.000Z");
-		expect(result!.scheduledDate).toBe("2026-03-30");
+		expectNextAlarm(result, "2026-03-29T04:00:00.000Z", "2026-03-30");
 	});
 
 	it("handles DST fall back (CEST→CET, last Sunday of October)", () => {
@@ -67,17 +71,13 @@ describe("computeNextAlarm", () => {
 		const now = new Date("2026-10-20T12:00:00Z");
 		const result = computeNextAlarm(fallSchedule, 18, "Europe/Warsaw", now);
 
-		expect(result).not.toBeNull();
-		expect(result!.alarm.toISOString()).toBe("2026-10-25T05:00:00.000Z");
-		expect(result!.scheduledDate).toBe("2026-10-26");
+		expectNextAlarm(result, "2026-10-25T05:00:00.000Z", "2026-10-26");
 	});
 
 	it("deduplicates dates across schedule entries", () => {
 		const now = new Date("2026-04-16T12:00:00Z");
 		const result = computeNextAlarm(schedule, 18, "Europe/Warsaw", now);
 
-		expect(result).not.toBeNull();
-		expect(result!.alarm.toISOString()).toBe("2026-04-19T04:00:00.000Z");
-		expect(result!.scheduledDate).toBe("2026-04-20");
+		expectNextAlarm(result, "2026-04-19T04:00:00.000Z", "2026-04-20");
 	});
 });

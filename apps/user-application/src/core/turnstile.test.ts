@@ -21,7 +21,10 @@ describe("verifyTurnstileToken", () => {
 		await verifyTurnstileToken("token-abc", "secret-xyz", fetcher);
 
 		expect(calls).toHaveLength(1);
-		const call = calls[0]!;
+		const call = calls[0];
+		if (!call) {
+			throw new Error("Expected fetch call");
+		}
 		expect(call.url).toBe(SITEVERIFY_URL);
 		expect(call.init?.method).toBe("POST");
 		const body = String(call.init?.body ?? "");

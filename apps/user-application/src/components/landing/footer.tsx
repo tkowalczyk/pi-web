@@ -40,7 +40,9 @@ export function Footer() {
 										target="_blank"
 										rel="noopener noreferrer"
 										className="hover:underline"
-									/>,
+									>
+										Auditmos OU
+									</a>,
 								]}
 							/>
 						</p>

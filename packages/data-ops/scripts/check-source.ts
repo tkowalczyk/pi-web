@@ -11,13 +11,19 @@ import { eq } from "drizzle-orm";
 import { initDatabase, getDb } from "../src/database/setup";
 import { notificationSources } from "../src/drizzle/schema";
 
+function requiredEnv(name: string): string {
+	const value = process.env[name];
+	if (!value) throw new Error(`Missing env var ${name}`);
+	return value;
+}
+
 async function main() {
 	const arg = process.argv[2];
 
 	initDatabase({
-		host: process.env.DATABASE_HOST!,
-		username: process.env.DATABASE_USERNAME!,
-		password: process.env.DATABASE_PASSWORD!,
+		host: requiredEnv("DATABASE_HOST"),
+		username: requiredEnv("DATABASE_USERNAME"),
+		password: requiredEnv("DATABASE_PASSWORD"),
 	});
 
 	if (arg === undefined) {

@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface BirthdayEntry {
+	id?: string;
 	name: string;
 	date: string;
 }
@@ -23,7 +24,7 @@ export function BirthdayConfigFields({
 	const { t } = useTranslation();
 
 	const addEntry = () => {
-		onBirthdaysChange([...birthdays, { name: "", date: "" }]);
+		onBirthdaysChange([...birthdays, { id: crypto.randomUUID(), name: "", date: "" }]);
 	};
 
 	const removeEntry = (index: number) => {
@@ -48,7 +49,7 @@ export function BirthdayConfigFields({
 			</div>
 
 			{birthdays.map((entry, index) => (
-				<div key={index} className="flex gap-2 items-start">
+				<div key={entry.id ?? `${entry.name}-${entry.date}`} className="flex gap-2 items-start">
 					<div className="flex-1">
 						<Input
 							value={entry.name}

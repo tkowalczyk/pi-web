@@ -27,6 +27,25 @@ function noopLogger() {
 	};
 }
 
+function firstFetchCall(fetchFn: ReturnType<typeof vi.fn>): [string | URL | Request, RequestInit] {
+	const call = fetchFn.mock.calls[0];
+	if (!call) {
+		throw new Error("Expected fetch to be called");
+	}
+	const [url, options] = call;
+	if (!options) {
+		throw new Error("Expected fetch options");
+	}
+	return [url, options];
+}
+
+function stringBody(options: RequestInit): string {
+	if (typeof options.body !== "string") {
+		throw new Error("Expected string request body");
+	}
+	return options.body;
+}
+
 function createChannel(
 	overrides: { fetchFn?: typeof fetch; logger?: ReturnType<typeof noopLogger> } = {},
 ) {
@@ -58,9 +77,9 @@ describe("TelegramChannel", () => {
 		expect(result.timestamp).toBeInstanceOf(Date);
 
 		expect(fetchFn).toHaveBeenCalledOnce();
-		const [url, options] = (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]!;
+		const [url, options] = firstFetchCall(fetchFn as ReturnType<typeof vi.fn>);
 		expect(url).toBe("https://api.telegram.org/botfake-bot-token/sendMessage");
-		const body = JSON.parse(options.body);
+		const body = JSON.parse(stringBody(options));
 		expect(body.chat_id).toBe("-1001234567890");
 		expect(body.text).toBe("<b>Hello</b>");
 		expect(body.parse_mode).toBe("HTML");
@@ -195,9 +214,9 @@ describe("TelegramChannel.createForumTopic", () => {
 
 		expect(threadId).toBe(777);
 		expect(fetchFn).toHaveBeenCalledOnce();
-		const [url, options] = fetchFn.mock.calls[0]!;
+		const [url, options] = firstFetchCall(fetchFn);
 		expect(url).toBe("https://api.telegram.org/botfake-bot-token/createForumTopic");
-		const body = JSON.parse(options.body);
+		const body = JSON.parse(stringBody(options));
 		expect(body.chat_id).toBe("-1001234567890");
 		expect(body.name).toBe("Wywóz śmieci");
 		expect(body.icon_custom_emoji_id).toBe("🗑");

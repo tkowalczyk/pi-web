@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 interface WasteScheduleEntry {
+	id?: string;
 	type: string;
 	dates: string[];
 }
@@ -26,7 +27,7 @@ export function WasteConfigFields({
 	const { t } = useTranslation();
 
 	const addEntry = () => {
-		onScheduleChange([...schedule, { type: "", dates: [""] }]);
+		onScheduleChange([...schedule, { id: crypto.randomUUID(), type: "", dates: [""] }]);
 	};
 
 	const removeEntry = (index: number) => {
@@ -72,7 +73,10 @@ export function WasteConfigFields({
 				</div>
 
 				{schedule.map((entry, index) => (
-					<div key={index} className="flex gap-2 items-start">
+					<div
+						key={entry.id ?? `${entry.type}-${entry.dates.join("|")}`}
+						className="flex gap-2 items-start"
+					>
 						<div className="flex-1">
 							<Input
 								value={entry.type}

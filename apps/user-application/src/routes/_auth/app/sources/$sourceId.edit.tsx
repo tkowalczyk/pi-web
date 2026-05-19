@@ -40,7 +40,7 @@ function EditSourcePage() {
 							id: source.id,
 							name: source.name,
 							type: source.type,
-							config: source.config as Record<string, any>,
+							config: source.config as Record<string, unknown>,
 							alertBeforeHours: source.alertBeforeHours,
 						}}
 					/>

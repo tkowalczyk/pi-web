@@ -6,7 +6,8 @@ import type { InsertDeliveryLog, InsertDeliveryFailure } from "@/zod-schema/deli
 export async function insertDeliveryLog(input: InsertDeliveryLog) {
 	const db = getDb();
 	const [row] = await db.insert(deliveryLog).values(input).returning();
-	return row!;
+	if (!row) throw new Error("Delivery log insert did not return a row");
+	return row;
 }
 
 export async function getDeliveryLogs(sourceId: number) {
@@ -55,7 +56,8 @@ export async function getLatestDeliveryBySourceIds(
 export async function insertDeliveryFailure(input: InsertDeliveryFailure) {
 	const db = getDb();
 	const [row] = await db.insert(deliveryFailures).values(input).returning();
-	return row!;
+	if (!row) throw new Error("Delivery failure insert did not return a row");
+	return row;
 }
 
 export async function getDeliveryFailures(sourceId: number) {

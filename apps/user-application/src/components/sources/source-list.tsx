@@ -70,6 +70,111 @@ function TriggerButton({ sourceId }: { sourceId: number }) {
 	);
 }
 
+function SourceBadges({ source }: { source: SourceItem }) {
+	const { t } = useTranslation();
+
+	return (
+		<div className="flex items-center gap-2">
+			<Badge variant={source.enabled ? "default" : "secondary"}>
+				{source.enabled ? t("sources.enabled", "Aktywne") : t("sources.disabled", "Wyłączone")}
+			</Badge>
+			{source.lastDelivery && (
+				<Badge variant={source.lastDelivery.status === "success" ? "outline" : "destructive"}>
+					{source.lastDelivery.status === "success"
+						? t("sources.delivered", "Wysłane")
+						: t("sources.failed", "Błąd")}
+				</Badge>
+			)}
+		</div>
+	);
+}
+
+function SourceDetails({ source }: { source: SourceItem }) {
+	const { t } = useTranslation();
+
+	return (
+		<dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm mb-3">
+			{source.alertBeforeHours && (
+				<div className="flex justify-between sm:block">
+					<dt className="text-muted-foreground">
+						{t("sources.alertBefore", "Alert: {{hours}}h przed", {
+							hours: source.alertBeforeHours,
+						})}
+					</dt>
+				</div>
+			)}
+			<div className="flex justify-between sm:block">
+				<dt className="text-muted-foreground inline">
+					{t("sources.nextAlarm", "Najbliższy alarm")}:{" "}
+				</dt>
+				<dd className="inline font-medium">
+					{formatAlarm(source.schedulerState?.nextAlarmAt ?? null)}
+				</dd>
+			</div>
+			<div className="flex justify-between sm:block">
+				<dt className="text-muted-foreground inline">
+					{t("sources.schedulerStatus", "Scheduler")}:{" "}
+				</dt>
+				<dd className="inline font-medium">
+					{source.schedulerState?.status === "scheduled"
+						? t("sources.statusScheduled", "zaplanowany")
+						: t("sources.statusIdle", "bezczynny")}
+				</dd>
+			</div>
+			<div className="flex justify-between sm:block">
+				<dt className="text-muted-foreground inline">{t("sources.topicId", "Topic id")}: </dt>
+				<dd className="inline font-medium">{source.topicId ?? "—"}</dd>
+			</div>
+			{source.schedulerState?.lastRunAt && (
+				<div className="flex justify-between sm:block sm:col-span-2">
+					<dt className="text-muted-foreground inline">
+						{t("sources.lastRun", "Ostatni alarm")}:{" "}
+					</dt>
+					<dd className="inline font-medium">
+						{formatAlarm(source.schedulerState.lastRunAt)}{" "}
+						{source.schedulerState.lastRunSuccess === false && (
+							<span className="text-destructive">({t("sources.failed", "Błąd")})</span>
+						)}
+					</dd>
+				</div>
+			)}
+		</dl>
+	);
+}
+
+function SourceCard({ source }: { source: SourceItem }) {
+	return (
+		<Card className="group">
+			<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+				<div className="flex items-center gap-3">
+					<span className="text-2xl" role="img" aria-label={source.type}>
+						{TYPE_ICONS[source.type] ?? "📌"}
+					</span>
+					<div>
+						<CardTitle className="text-lg">{source.name}</CardTitle>
+						<p className="text-sm text-muted-foreground">
+							{TYPE_LABELS[source.type] ?? source.type}
+						</p>
+					</div>
+				</div>
+				<SourceBadges source={source} />
+			</CardHeader>
+			<CardContent>
+				<SourceDetails source={source} />
+				<div className="flex items-center justify-end gap-2">
+					<TriggerButton sourceId={source.id} />
+					<Button variant="ghost" size="sm" asChild>
+						<Link to="/app/sources/$sourceId/edit" params={{ sourceId: String(source.id) }}>
+							<Pencil className="h-4 w-4" />
+						</Link>
+					</Button>
+					<DeleteSourceDialog sourceId={source.id} sourceName={source.name} />
+				</div>
+			</CardContent>
+		</Card>
+	);
+}
+
 export function SourceList({ sources }: { sources: SourceItem[] }) {
 	const { t } = useTranslation();
 
@@ -104,96 +209,7 @@ export function SourceList({ sources }: { sources: SourceItem[] }) {
 			) : (
 				<div className="grid gap-4">
 					{sources.map((source) => (
-						<Card key={source.id} className="group">
-							<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-								<div className="flex items-center gap-3">
-									<span className="text-2xl" role="img" aria-label={source.type}>
-										{TYPE_ICONS[source.type] ?? "📌"}
-									</span>
-									<div>
-										<CardTitle className="text-lg">{source.name}</CardTitle>
-										<p className="text-sm text-muted-foreground">
-											{TYPE_LABELS[source.type] ?? source.type}
-										</p>
-									</div>
-								</div>
-								<div className="flex items-center gap-2">
-									<Badge variant={source.enabled ? "default" : "secondary"}>
-										{source.enabled
-											? t("sources.enabled", "Aktywne")
-											: t("sources.disabled", "Wyłączone")}
-									</Badge>
-									{source.lastDelivery && (
-										<Badge
-											variant={source.lastDelivery.status === "success" ? "outline" : "destructive"}
-										>
-											{source.lastDelivery.status === "success"
-												? t("sources.delivered", "Wysłane")
-												: t("sources.failed", "Błąd")}
-										</Badge>
-									)}
-								</div>
-							</CardHeader>
-							<CardContent>
-								<dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm mb-3">
-									{source.alertBeforeHours && (
-										<div className="flex justify-between sm:block">
-											<dt className="text-muted-foreground">
-												{t("sources.alertBefore", "Alert: {{hours}}h przed", {
-													hours: source.alertBeforeHours,
-												})}
-											</dt>
-										</div>
-									)}
-									<div className="flex justify-between sm:block">
-										<dt className="text-muted-foreground inline">
-											{t("sources.nextAlarm", "Najbliższy alarm")}:{" "}
-										</dt>
-										<dd className="inline font-medium">
-											{formatAlarm(source.schedulerState?.nextAlarmAt ?? null)}
-										</dd>
-									</div>
-									<div className="flex justify-between sm:block">
-										<dt className="text-muted-foreground inline">
-											{t("sources.schedulerStatus", "Scheduler")}:{" "}
-										</dt>
-										<dd className="inline font-medium">
-											{source.schedulerState?.status === "scheduled"
-												? t("sources.statusScheduled", "zaplanowany")
-												: t("sources.statusIdle", "bezczynny")}
-										</dd>
-									</div>
-									<div className="flex justify-between sm:block">
-										<dt className="text-muted-foreground inline">
-											{t("sources.topicId", "Topic id")}:{" "}
-										</dt>
-										<dd className="inline font-medium">{source.topicId ?? "—"}</dd>
-									</div>
-									{source.schedulerState?.lastRunAt && (
-										<div className="flex justify-between sm:block sm:col-span-2">
-											<dt className="text-muted-foreground inline">
-												{t("sources.lastRun", "Ostatni alarm")}:{" "}
-											</dt>
-											<dd className="inline font-medium">
-												{formatAlarm(source.schedulerState.lastRunAt)}{" "}
-												{source.schedulerState.lastRunSuccess === false && (
-													<span className="text-destructive">({t("sources.failed", "Błąd")})</span>
-												)}
-											</dd>
-										</div>
-									)}
-								</dl>
-								<div className="flex items-center justify-end gap-2">
-									<TriggerButton sourceId={source.id} />
-									<Button variant="ghost" size="sm" asChild>
-										<Link to="/app/sources/$sourceId/edit" params={{ sourceId: String(source.id) }}>
-											<Pencil className="h-4 w-4" />
-										</Link>
-									</Button>
-									<DeleteSourceDialog sourceId={source.id} sourceName={source.name} />
-								</div>
-							</CardContent>
-						</Card>
+						<SourceCard key={source.id} source={source} />
 					))}
 				</div>
 			)}

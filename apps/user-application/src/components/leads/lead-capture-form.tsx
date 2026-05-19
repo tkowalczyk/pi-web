@@ -49,8 +49,7 @@ export function LeadCaptureForm({ siteKey }: LeadCaptureFormProps) {
 
 	if (submitted) {
 		return (
-			<div
-				role="status"
+			<output
 				aria-live="polite"
 				className="rounded-lg border border-primary/30 bg-primary/5 p-6 text-center"
 			>
@@ -58,7 +57,7 @@ export function LeadCaptureForm({ siteKey }: LeadCaptureFormProps) {
 				<p className="text-muted-foreground">
 					{t("leads.thankYouBody", "Otrzymaliśmy Twój zapis. Odezwiemy się wkrótce.")}
 				</p>
-			</div>
+			</output>
 		);
 	}
 

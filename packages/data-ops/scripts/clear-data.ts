@@ -9,12 +9,18 @@
 import { sql } from "drizzle-orm";
 import { initDatabase, getDb } from "../src/database/setup";
 
-const host = process.env.DATABASE_HOST!;
+function requiredEnv(name: string): string {
+	const value = process.env[name];
+	if (!value) throw new Error(`Missing env var ${name}`);
+	return value;
+}
+
+const host = requiredEnv("DATABASE_HOST");
 
 initDatabase({
 	host,
-	username: process.env.DATABASE_USERNAME!,
-	password: process.env.DATABASE_PASSWORD!,
+	username: requiredEnv("DATABASE_USERNAME"),
+	password: requiredEnv("DATABASE_PASSWORD"),
 });
 
 const db = getDb();
@@ -42,9 +48,10 @@ async function main() {
 		try {
 			await db.execute(sql.raw(`DELETE FROM "${table}"`));
 			console.log(`  ✓ ${table}`);
-		} catch (e: any) {
+		} catch (e: unknown) {
 			// Table might not exist yet (no migrations applied)
-			console.log(`  ⚠ ${table}: ${e.message.split("\n")[0]}`);
+			const message = e instanceof Error ? e.message : String(e);
+			console.log(`  ⚠ ${table}: ${message.split("\n")[0]}`);
 		}
 	}
 

@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/neon-http";
-import type { PgDatabase } from "drizzle-orm/pg-core";
+import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
-type DbClient = PgDatabase<any, any, any>;
+type DbClient = NeonHttpDatabase;
 
 let db: DbClient | undefined;
 

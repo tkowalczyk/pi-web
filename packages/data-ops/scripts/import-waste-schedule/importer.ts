@@ -46,6 +46,69 @@ interface ImportSummary {
 	action: "insert" | "update" | "noop" | "dry-run";
 }
 
+type ImportConfig = ReturnType<typeof transformWasteSchedule>;
+
+function summarizeConfig(config: ImportConfig) {
+	const totalDates = config.schedule.reduce((sum, s) => sum + s.dates.length, 0);
+	const allDates = config.schedule.flatMap((s) => s.dates).sort();
+	return {
+		totalDates,
+		firstDate: allDates[0] ?? null,
+		lastDate: allDates[allDates.length - 1] ?? null,
+	};
+}
+
+async function ensureTopic(
+	sourceId: number,
+	address: string,
+	existingTopicId: number | null,
+	deps: ImporterDeps,
+): Promise<number | null> {
+	if (existingTopicId !== null) return existingTopicId;
+
+	const topicId = await deps.createForumTopic(address);
+	if (topicId !== null) {
+		await deps.updateSource(sourceId, { topicId });
+	}
+	return topicId;
+}
+
+async function upsertWasteSource(args: {
+	householdId: number;
+	address: string;
+	config: ImportConfig;
+	totalDates: number;
+	deps: ImporterDeps;
+}): Promise<{ sourceId: number; action: "insert" | "update" }> {
+	const { householdId, address, config, totalDates, deps } = args;
+	const existing = await deps.findExistingSource({
+		householdId,
+		type: "waste_collection",
+		address,
+	});
+
+	if (existing) {
+		await deps.updateSource(existing.id, { config });
+		const topicId = await ensureTopic(existing.id, address, existing.topicId ?? null, deps);
+		deps.log(
+			`[update] source #${existing.id} address="${address}" topicId=${topicId ?? "null"} totalDates=${totalDates}`,
+		);
+		return { sourceId: existing.id, action: "update" };
+	}
+
+	const inserted = await deps.insertSource({
+		householdId,
+		name: address,
+		type: "waste_collection",
+		config,
+	});
+	const topicId = await ensureTopic(inserted.id, address, null, deps);
+	deps.log(
+		`[insert] source #${inserted.id} address="${address}" topicId=${topicId ?? "null"} totalDates=${totalDates}`,
+	);
+	return { sourceId: inserted.id, action: "insert" };
+}
+
 export async function runImport(
 	opts: Pick<
 		ImportOptions,
@@ -71,10 +134,7 @@ export async function runImport(
 
 	const householdId = await resolveHouseholdId(opts.householdId, deps);
 
-	const totalDates = config.schedule.reduce((sum, s) => sum + s.dates.length, 0);
-	const allDates = config.schedule.flatMap((s) => s.dates).sort();
-	const firstDate = allDates[0] ?? null;
-	const lastDate = allDates[allDates.length - 1] ?? null;
+	const { totalDates, firstDate, lastDate } = summarizeConfig(config);
 
 	if (opts.dryRun) {
 		deps.log(
@@ -92,48 +152,13 @@ export async function runImport(
 		};
 	}
 
-	const existing = await deps.findExistingSource({
+	const { sourceId, action } = await upsertWasteSource({
 		householdId,
-		type: "waste_collection",
 		address,
+		config,
+		totalDates,
+		deps,
 	});
-
-	let sourceId: number;
-	let action: "insert" | "update";
-
-	if (existing) {
-		await deps.updateSource(existing.id, { config });
-		sourceId = existing.id;
-		action = "update";
-
-		let topicId: number | null = existing.topicId ?? null;
-		if (topicId === null) {
-			topicId = await deps.createForumTopic(address);
-			if (topicId !== null) {
-				await deps.updateSource(sourceId, { topicId });
-			}
-		}
-		deps.log(
-			`[update] source #${sourceId} address="${address}" topicId=${topicId ?? "null"} totalDates=${totalDates}`,
-		);
-	} else {
-		const inserted = await deps.insertSource({
-			householdId,
-			name: address,
-			type: "waste_collection",
-			config,
-		});
-		sourceId = inserted.id;
-		action = "insert";
-
-		const topicId = await deps.createForumTopic(address);
-		if (topicId !== null) {
-			await deps.updateSource(sourceId, { topicId });
-		}
-		deps.log(
-			`[insert] source #${sourceId} address="${address}" topicId=${topicId ?? "null"} totalDates=${totalDates}`,
-		);
-	}
 
 	if (opts.schedulerUrl) {
 		await deps.reschedule(sourceId);
@@ -168,5 +193,9 @@ async function resolveHouseholdId(
 			`Multiple households exist (${households.length}) — pass --household-id <id> to disambiguate`,
 		);
 	}
-	return households[0]!.id;
+	const [household] = households;
+	if (!household) {
+		throw new Error("No households exist");
+	}
+	return household.id;
 }

@@ -39,7 +39,10 @@ const MONTHS_PL = [
 
 function formatDatePl(isoDate: string): string {
 	const [year, month, day] = isoDate.split("-").map(Number);
-	return `${day} ${MONTHS_PL[month! - 1]} ${year}`;
+	if (!year || !month || !day) {
+		throw new Error(`Invalid ISO date: ${isoDate}`);
+	}
+	return `${day} ${MONTHS_PL[month - 1] ?? ""} ${year}`;
 }
 
 /**

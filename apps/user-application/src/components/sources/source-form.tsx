@@ -25,21 +25,187 @@ import {
 import { WasteConfigFields } from "./waste-config-fields";
 import { BirthdayConfigFields } from "./birthday-config-fields";
 
+type JsonRecord = Record<string, unknown>;
+
+interface WasteScheduleEntry {
+	id?: string;
+	type: string;
+	dates: string[];
+}
+
+interface BirthdayEntry {
+	id?: string;
+	name: string;
+	date: string;
+}
+
 interface SourceFormProps {
 	mode: "create" | "edit";
 	initialData?: {
 		id: number;
 		name: string;
 		type: string;
-		config: Record<string, any>;
+		config: JsonRecord;
 		alertBeforeHours: number | null;
 	};
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function initialWasteAddress(config: JsonRecord | undefined): string {
+	return typeof config?.address === "string" ? config.address : "";
+}
+
+function initialWasteSchedule(config: JsonRecord | undefined): WasteScheduleEntry[] {
+	return Array.isArray(config?.schedule)
+		? (config.schedule as WasteScheduleEntry[])
+		: [{ id: crypto.randomUUID(), type: "", dates: [""] }];
+}
+
+function initialBirthdays(config: JsonRecord | undefined): BirthdayEntry[] {
+	return Array.isArray(config?.birthdays)
+		? (config.birthdays as BirthdayEntry[])
+		: [{ id: crypto.randomUUID(), name: "", date: "" }];
+}
+
+function fieldErrorsFrom(input: unknown): {
+	data?: SourceFormInput;
+	errors: Record<string, string>;
+} {
+	const parsed = SourceFormInput.safeParse(input);
+	if (parsed.success) return { data: parsed.data, errors: {} };
+
+	const flat = parsed.error.flatten();
+	const fieldErrors: Record<string, string> = {};
+	for (const [key, msgs] of Object.entries(flat.fieldErrors)) {
+		const first = msgs?.[0];
+		if (first) fieldErrors[key] = first;
+	}
+	const formErr = flat.formErrors[0];
+	if (formErr) fieldErrors._form = formErr;
+	return { errors: fieldErrors };
+}
+
+function NameField({
+	name,
+	error,
+	onChange,
+}: {
+	name: string;
+	error?: string;
+	onChange: (name: string) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<div>
+			<Label htmlFor="name">{t("sources.name", "Nazwa")}</Label>
+			<Input
+				id="name"
+				value={name}
+				onChange={(e) => onChange(e.target.value)}
+				placeholder={t("sources.namePlaceholder", "np. Wywóz — ul. Kwiatowa")}
+				aria-invalid={!!error}
+			/>
+			{error && <p className="text-sm text-destructive mt-1">{error}</p>}
+		</div>
+	);
+}
+
+function TypeField({
+	type,
+	error,
+	onChange,
+}: {
+	type: string;
+	error?: string;
+	onChange: (type: string) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<div>
+			<Label>{t("sources.type", "Typ")}</Label>
+			<Select value={type} onValueChange={onChange}>
+				<SelectTrigger>
+					<SelectValue placeholder={t("sources.selectType", "Wybierz typ")} />
+				</SelectTrigger>
+				<SelectContent>
+					{SOURCE_TYPES.map((st) => (
+						<SelectItem key={st.value} value={st.value}>
+							{st.icon} {st.label}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+			{error && <p className="text-sm text-destructive mt-1">{error}</p>}
+		</div>
+	);
+}
+
+function AlertBeforeField({
+	value,
+	error,
+	onChange,
+}: {
+	value: string;
+	error?: string;
+	onChange: (value: string) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<div>
+			<Label htmlFor="alertBeforeHours">
+				{t("sources.alertBeforeHours", "Alert przed (godziny)")}
+			</Label>
+			<Input
+				id="alertBeforeHours"
+				type="number"
+				min="1"
+				value={value}
+				onChange={(e) => onChange(e.target.value)}
+				aria-invalid={!!error}
+			/>
+			{error && <p className="text-sm text-destructive mt-1">{error}</p>}
+		</div>
+	);
+}
+
+function FormActions({
+	isPending,
+	mode,
+	canSubmit,
+	onCancel,
+}: {
+	isPending: boolean;
+	mode: "create" | "edit";
+	canSubmit: boolean;
+	onCancel: () => void;
+}) {
+	const { t } = useTranslation();
+	const submitLabel = isPending
+		? t("common.saving", "Zapisywanie...")
+		: mode === "create"
+			? t("sources.create", "Utwórz")
+			: t("sources.save", "Zapisz");
+
+	return (
+		<div className="flex gap-3 justify-end">
+			<Button type="button" variant="outline" onClick={onCancel}>
+				{t("common.cancel", "Anuluj")}
+			</Button>
+			<Button type="submit" disabled={isPending || !canSubmit}>
+				{submitLabel}
+			</Button>
+		</div>
+	);
 }
 
 export function SourceForm({ mode, initialData }: SourceFormProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
+	const initialConfig = isRecord(initialData?.config) ? initialData.config : undefined;
 
 	const [name, setName] = React.useState(initialData?.name ?? "");
 	const [type, setType] = React.useState(initialData?.type ?? "");
@@ -49,17 +215,11 @@ export function SourceForm({ mode, initialData }: SourceFormProps) {
 	const [errors, setErrors] = React.useState<Record<string, string>>({});
 
 	// Waste collection config state
-	const [wasteAddress, setWasteAddress] = React.useState(
-		(initialData?.config as any)?.address ?? "",
-	);
-	const [wasteSchedule, setWasteSchedule] = React.useState(
-		(initialData?.config as any)?.schedule ?? [{ type: "", dates: [""] }],
-	);
+	const [wasteAddress, setWasteAddress] = React.useState(initialWasteAddress(initialConfig));
+	const [wasteSchedule, setWasteSchedule] = React.useState(initialWasteSchedule(initialConfig));
 
 	// Birthday config state
-	const [birthdays, setBirthdays] = React.useState(
-		(initialData?.config as any)?.birthdays ?? [{ name: "", date: "" }],
-	);
+	const [birthdays, setBirthdays] = React.useState(initialBirthdays(initialConfig));
 
 	const createMutation = useMutation({
 		mutationFn: createMyNotificationSource,
@@ -97,18 +257,10 @@ export function SourceForm({ mode, initialData }: SourceFormProps) {
 		const alertHours = alertBeforeHours ? Number(alertBeforeHours) : undefined;
 
 		const input = { name, type, config, alertBeforeHours: alertHours };
-		const parsed = SourceFormInput.safeParse(input);
+		const parsed = fieldErrorsFrom(input);
 
-		if (!parsed.success) {
-			const flat = parsed.error.flatten();
-			const fieldErrors: Record<string, string> = {};
-			for (const [key, msgs] of Object.entries(flat.fieldErrors)) {
-				const first = msgs?.[0];
-				if (first) fieldErrors[key] = first;
-			}
-			const formErr = flat.formErrors[0];
-			if (formErr) fieldErrors._form = formErr;
-			setErrors(fieldErrors);
+		if (!parsed.data) {
+			setErrors(parsed.errors);
 			return;
 		}
 
@@ -146,35 +298,10 @@ export function SourceForm({ mode, initialData }: SourceFormProps) {
 			</CardHeader>
 			<CardContent>
 				<form onSubmit={handleSubmit} className="space-y-6">
-					<div>
-						<Label htmlFor="name">{t("sources.name", "Nazwa")}</Label>
-						<Input
-							id="name"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							placeholder={t("sources.namePlaceholder", "np. Wywóz — ul. Kwiatowa")}
-							aria-invalid={!!errors.name}
-						/>
-						{errors.name && <p className="text-sm text-destructive mt-1">{errors.name}</p>}
-					</div>
+					<NameField name={name} error={errors.name} onChange={setName} />
 
 					{mode === "create" && (
-						<div>
-							<Label>{t("sources.type", "Typ")}</Label>
-							<Select value={type} onValueChange={handleTypeChange}>
-								<SelectTrigger>
-									<SelectValue placeholder={t("sources.selectType", "Wybierz typ")} />
-								</SelectTrigger>
-								<SelectContent>
-									{SOURCE_TYPES.map((st) => (
-										<SelectItem key={st.value} value={st.value}>
-											{st.icon} {st.label}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							{errors.type && <p className="text-sm text-destructive mt-1">{errors.type}</p>}
-						</div>
+						<TypeField type={type} error={errors.type} onChange={handleTypeChange} />
 					)}
 
 					{type === "waste_collection" && (
@@ -196,22 +323,11 @@ export function SourceForm({ mode, initialData }: SourceFormProps) {
 					)}
 
 					{type && (
-						<div>
-							<Label htmlFor="alertBeforeHours">
-								{t("sources.alertBeforeHours", "Alert przed (godziny)")}
-							</Label>
-							<Input
-								id="alertBeforeHours"
-								type="number"
-								min="1"
-								value={alertBeforeHours}
-								onChange={(e) => setAlertBeforeHours(e.target.value)}
-								aria-invalid={!!errors.alertBeforeHours}
-							/>
-							{errors.alertBeforeHours && (
-								<p className="text-sm text-destructive mt-1">{errors.alertBeforeHours}</p>
-							)}
-						</div>
+						<AlertBeforeField
+							value={alertBeforeHours}
+							error={errors.alertBeforeHours}
+							onChange={setAlertBeforeHours}
+						/>
 					)}
 
 					{errors._form && <p className="text-sm text-destructive">{errors._form}</p>}
@@ -222,22 +338,12 @@ export function SourceForm({ mode, initialData }: SourceFormProps) {
 						</p>
 					)}
 
-					<div className="flex gap-3 justify-end">
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => navigate({ to: "/app/sources" })}
-						>
-							{t("common.cancel", "Anuluj")}
-						</Button>
-						<Button type="submit" disabled={isPending || !type}>
-							{isPending
-								? t("common.saving", "Zapisywanie...")
-								: mode === "create"
-									? t("sources.create", "Utwórz")
-									: t("sources.save", "Zapisz")}
-						</Button>
-					</div>
+					<FormActions
+						isPending={isPending}
+						mode={mode}
+						canSubmit={!!type}
+						onCancel={() => navigate({ to: "/app/sources" })}
+					/>
 				</form>
 			</CardContent>
 		</Card>

@@ -154,8 +154,9 @@ sourcesApp.post("/:id/trigger", async (c) => {
 			.flatMap((e) => e.dates)
 			.filter((d) => d >= today)
 			.sort();
-		if (futureDates.length > 0) {
-			scheduledDate = futureDates[0]!;
+		const nextDate = futureDates[0];
+		if (nextDate) {
+			scheduledDate = nextDate;
 		}
 	}
 
