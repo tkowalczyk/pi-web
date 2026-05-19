@@ -1,11 +1,27 @@
 import { getDb } from "@/database/setup";
-import { households, householdRoles } from "@/drizzle/schema";
+import { households, householdMembers, householdRoles } from "@/drizzle/schema";
 import { eq } from "drizzle-orm";
 import type { UpdateHouseholdInput } from "@/zod-schema/household";
 
 export async function getHousehold() {
 	const db = getDb();
 	const [row] = await db.select().from(households).limit(1);
+	return row;
+}
+
+export async function getHouseholdForUser(userId: string) {
+	const db = getDb();
+	const [row] = await db
+		.select({
+			id: households.id,
+			name: households.name,
+			timezone: households.timezone,
+			createdAt: households.createdAt,
+			updatedAt: households.updatedAt,
+		})
+		.from(households)
+		.innerJoin(householdMembers, eq(households.id, householdMembers.householdId))
+		.where(eq(householdMembers.userId, userId));
 	return row;
 }
 

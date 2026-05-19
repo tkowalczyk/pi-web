@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { protectedFunctionMiddleware } from "@/core/middleware/auth";
 import { withInternalWorkerAuth } from "@/core/internal-worker-auth";
-import { getHousehold } from "@repo/data-ops/queries/household";
+import { getHouseholdForUser } from "@repo/data-ops/queries/household";
+import { requireAdmin } from "@repo/data-ops/auth/facade";
 import {
 	getNotificationSources,
-	getNotificationSourceById,
-	updateNotificationSource,
-	deleteNotificationSource,
+	getNotificationSourceForHousehold,
+	updateNotificationSourceForHousehold,
+	deleteNotificationSourceForHousehold,
 	createNotificationSource,
 } from "@repo/data-ops/queries/notification-sources";
 import { getLatestDeliveryBySourceIds } from "@repo/data-ops/queries/delivery";
@@ -18,6 +19,9 @@ import { UpdateNotificationSourceInput } from "@repo/data-ops/zod-schema/notific
 import { z } from "zod";
 
 const baseFunction = createServerFn().middleware([protectedFunctionMiddleware]);
+
+type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+type JsonRecord = Record<string, JsonValue>;
 
 interface SchedulerStateLite {
 	nextAlarmAt: string | null;
@@ -46,7 +50,7 @@ async function fetchSchedulerState(
 }
 
 export const getMyNotificationSources = baseFunction.handler(async (ctx) => {
-	const household = await getHousehold();
+	const household = await getHouseholdForUser(ctx.context.userId);
 	if (!household) throw new Error("No household found");
 
 	const sources = await getNotificationSources(household.id);
@@ -64,7 +68,7 @@ export const getMyNotificationSources = baseFunction.handler(async (ctx) => {
 
 	return sources.map((source) => ({
 		...source,
-		config: source.config as Record<string, any>,
+		config: source.config as JsonRecord,
 		lastDelivery: deliveryMap.get(source.id) ?? null,
 		schedulerState: stateMap.get(source.id) ?? null,
 	}));
@@ -73,16 +77,21 @@ export const getMyNotificationSources = baseFunction.handler(async (ctx) => {
 export const getNotificationSource = baseFunction
 	.inputValidator((data) => z.object({ id: z.number() }).parse(data))
 	.handler(async (ctx) => {
-		const source = await getNotificationSourceById(ctx.data.id);
+		const household = await getHouseholdForUser(ctx.context.userId);
+		if (!household) throw new Error("No household found");
+
+		const source = await getNotificationSourceForHousehold(ctx.data.id, household.id);
 		if (!source) return undefined;
-		return { ...source, config: source.config as Record<string, any> };
+		return { ...source, config: source.config as JsonRecord };
 	});
 
 export const createMyNotificationSource = baseFunction
 	.inputValidator((data) => SourceFormInput.parse(data))
 	.handler(async (ctx) => {
-		const household = await getHousehold();
+		const household = await getHouseholdForUser(ctx.context.userId);
 		if (!household) throw new Error("No household found");
+
+		await requireAdmin(ctx.context.userId, household.id);
 
 		const { name, type, config, alertBeforeHours } = ctx.data;
 		const effectiveAlertHours = alertBeforeHours ?? getAlertBeforeHoursDefault(type);
@@ -105,7 +114,7 @@ export const createMyNotificationSource = baseFunction
 					}),
 				),
 			);
-			const source = (await response.json()) as Record<string, any>;
+			const source = (await response.json()) as JsonRecord;
 
 			// Best-effort: schedule the SchedulerDO right after creation so the
 			// alarm fires without waiting for a separate Edit→Save round-trip.
@@ -133,7 +142,7 @@ export const createMyNotificationSource = baseFunction
 			config,
 			alertBeforeHours: effectiveAlertHours,
 		});
-		return { ...source, config: source.config as Record<string, any> };
+		return { ...source, config: source.config as JsonRecord };
 	});
 
 const UpdateInput = z.object({
@@ -144,7 +153,16 @@ const UpdateInput = z.object({
 export const updateMyNotificationSource = baseFunction
 	.inputValidator((data) => UpdateInput.parse(data))
 	.handler(async (ctx) => {
-		const updated = await updateNotificationSource(ctx.data.id, ctx.data.data);
+		const household = await getHouseholdForUser(ctx.context.userId);
+		if (!household) throw new Error("No household found");
+
+		await requireAdmin(ctx.context.userId, household.id);
+
+		const updated = await updateNotificationSourceForHousehold(
+			ctx.data.id,
+			household.id,
+			ctx.data.data,
+		);
 		if (!updated) throw new Error("Source not found");
 
 		const dataService = ctx.context.dataService;
@@ -164,12 +182,20 @@ export const updateMyNotificationSource = baseFunction
 			}
 		}
 
-		return { ...updated, config: updated.config as Record<string, any> };
+		return { ...updated, config: updated.config as JsonRecord };
 	});
 
 export const deleteMyNotificationSource = baseFunction
 	.inputValidator((data) => z.object({ id: z.number() }).parse(data))
 	.handler(async (ctx) => {
+		const household = await getHouseholdForUser(ctx.context.userId);
+		if (!household) throw new Error("No household found");
+
+		await requireAdmin(ctx.context.userId, household.id);
+
+		const source = await getNotificationSourceForHousehold(ctx.data.id, household.id);
+		if (!source) throw new Error("Source not found");
+
 		const dataService = ctx.context.dataService;
 		if (dataService) {
 			await dataService.fetch(
@@ -182,13 +208,21 @@ export const deleteMyNotificationSource = baseFunction
 		}
 
 		// Fallback: no data-service binding — delete directly (no topic cleanup)
-		await deleteNotificationSource(ctx.data.id);
+		await deleteNotificationSourceForHousehold(ctx.data.id, household.id);
 		return { success: true };
 	});
 
 export const triggerNotificationSource = baseFunction
 	.inputValidator((data) => z.object({ id: z.number() }).parse(data))
 	.handler(async (ctx) => {
+		const household = await getHouseholdForUser(ctx.context.userId);
+		if (!household) throw new Error("No household found");
+
+		await requireAdmin(ctx.context.userId, household.id);
+
+		const source = await getNotificationSourceForHousehold(ctx.data.id, household.id);
+		if (!source) throw new Error("Source not found");
+
 		const dataService = ctx.context.dataService;
 		if (!dataService) throw new Error("DATA_SERVICE binding not available");
 		const response = await dataService.fetch(
