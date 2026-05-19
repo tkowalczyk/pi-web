@@ -40,3 +40,10 @@ export async function removeHouseholdMember(memberId: number) {
 	const db = getDb();
 	await db.delete(householdMembers).where(eq(householdMembers.id, memberId));
 }
+
+export async function removeHouseholdMemberForHousehold(memberId: number, householdId: number) {
+	const db = getDb();
+	await db
+		.delete(householdMembers)
+		.where(and(eq(householdMembers.id, memberId), eq(householdMembers.householdId, householdId)));
+}

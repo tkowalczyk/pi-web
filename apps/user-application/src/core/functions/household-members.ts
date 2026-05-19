@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { protectedFunctionMiddleware } from "@/core/middleware/auth";
-import { getHousehold } from "@repo/data-ops/queries/household";
+import { getHouseholdForUser } from "@repo/data-ops/queries/household";
 import { getHouseholdMembersWithUsers, requireAdmin } from "@repo/data-ops/auth/facade";
 import {
 	addHouseholdMember,
-	removeHouseholdMember,
+	removeHouseholdMemberForHousehold,
 } from "@repo/data-ops/queries/household-members";
 import { getHouseholdRoles } from "@repo/data-ops/queries/household";
 import { getUserByEmail } from "@repo/data-ops/queries/user";
@@ -15,8 +15,8 @@ import {
 
 const baseFunction = createServerFn().middleware([protectedFunctionMiddleware]);
 
-export const getMyHouseholdMembers = baseFunction.handler(async () => {
-	const household = await getHousehold();
+export const getMyHouseholdMembers = baseFunction.handler(async (ctx) => {
+	const household = await getHouseholdForUser(ctx.context.userId);
 	if (!household) {
 		throw new Error("No household found");
 	}
@@ -26,7 +26,7 @@ export const getMyHouseholdMembers = baseFunction.handler(async () => {
 export const addMyHouseholdMember = baseFunction
 	.inputValidator((data) => AddMemberByEmailInput.parse(data))
 	.handler(async (ctx) => {
-		const household = await getHousehold();
+		const household = await getHouseholdForUser(ctx.context.userId);
 		if (!household) throw new Error("No household found");
 
 		await requireAdmin(ctx.context.userId, household.id);
@@ -44,12 +44,12 @@ export const addMyHouseholdMember = baseFunction
 export const removeMyHouseholdMember = baseFunction
 	.inputValidator((data) => RemoveMemberInput.parse(data))
 	.handler(async (ctx) => {
-		const household = await getHousehold();
+		const household = await getHouseholdForUser(ctx.context.userId);
 		if (!household) throw new Error("No household found");
 
 		await requireAdmin(ctx.context.userId, household.id);
 
-		await removeHouseholdMember(ctx.data.memberId);
+		await removeHouseholdMemberForHousehold(ctx.data.memberId, household.id);
 		return { success: true };
 	});
 
