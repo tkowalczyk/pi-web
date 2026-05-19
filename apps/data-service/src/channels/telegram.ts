@@ -11,14 +11,14 @@ export interface DeliveryLogger {
 		status: string;
 		error?: string;
 		retryCount: number;
-	}): void;
+	}): Promise<void> | void;
 	logFailure(entry: {
 		sourceId: number;
 		channel: string;
 		error: string;
 		retryCount: number;
 		payload: NotificationPayload;
-	}): void;
+	}): Promise<void> | void;
 }
 
 interface TelegramChannelConfig {
@@ -69,7 +69,7 @@ export class TelegramChannel implements NotificationChannel {
 			const r = await this.attempt(url, body, attempt);
 
 			if (r.outcome === "success") {
-				this.logger?.logDelivery({
+				await this.logger?.logDelivery({
 					sourceId: payload.sourceId,
 					channel: this.name,
 					status: "success",
@@ -87,14 +87,14 @@ export class TelegramChannel implements NotificationChannel {
 			break;
 		}
 
-		this.logger?.logDelivery({
+		await this.logger?.logDelivery({
 			sourceId: payload.sourceId,
 			channel: this.name,
 			status: "failure",
 			error: lastError,
 			retryCount,
 		});
-		this.logger?.logFailure({
+		await this.logger?.logFailure({
 			sourceId: payload.sourceId,
 			channel: this.name,
 			error: lastError ?? "unknown error",

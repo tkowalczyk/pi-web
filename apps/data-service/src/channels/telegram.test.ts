@@ -150,6 +150,35 @@ describe("TelegramChannel", () => {
 		});
 		expect(logger.logFailure).not.toHaveBeenCalled();
 	});
+
+	it("waits for successful delivery logging before resolving", async () => {
+		let resolveLog: (() => void) | undefined;
+		let resolved = false;
+		const logger = {
+			logDelivery: vi.fn(
+				() =>
+					new Promise<void>((resolve) => {
+						resolveLog = resolve;
+					}),
+			),
+			logFailure: vi.fn(),
+		};
+		const channel = createChannel({ logger });
+
+		const promise = channel.send(payload).then((result) => {
+			resolved = true;
+			return result;
+		});
+		await vi.waitFor(() => expect(logger.logDelivery).toHaveBeenCalledOnce());
+
+		expect(resolved).toBe(false);
+
+		resolveLog?.();
+		const result = await promise;
+
+		expect(result.success).toBe(true);
+		expect(resolved).toBe(true);
+	});
 });
 
 describe("TelegramChannel.createForumTopic", () => {
