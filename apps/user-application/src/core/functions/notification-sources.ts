@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { protectedFunctionMiddleware } from "@/core/middleware/auth";
+import { withInternalWorkerAuth } from "@/core/internal-worker-auth";
 import { getHousehold } from "@repo/data-ops/queries/household";
 import {
 	getNotificationSources,
@@ -31,9 +32,10 @@ async function fetchSchedulerState(
 ): Promise<SchedulerStateLite | null> {
 	try {
 		const response = await dataService.fetch(
-			new Request(`https://internal/worker/sources/${sourceId}/state`, {
-				method: "GET",
-			}),
+			new Request(
+				`https://internal/worker/sources/${sourceId}/state`,
+				withInternalWorkerAuth({ method: "GET" }),
+			),
 		);
 		if (!response.ok) return null;
 		const body = (await response.json()) as SchedulerStateLite;
@@ -88,17 +90,20 @@ export const createMyNotificationSource = baseFunction
 		const dataService = ctx.context.dataService;
 		if (dataService) {
 			const response = await dataService.fetch(
-				new Request("https://internal/worker/sources", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({
-						householdId: household.id,
-						name,
-						type,
-						config,
-						alertBeforeHours: effectiveAlertHours,
+				new Request(
+					"https://internal/worker/sources",
+					withInternalWorkerAuth({
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							householdId: household.id,
+							name,
+							type,
+							config,
+							alertBeforeHours: effectiveAlertHours,
+						}),
 					}),
-				}),
+				),
 			);
 			const source = (await response.json()) as Record<string, any>;
 
@@ -107,9 +112,10 @@ export const createMyNotificationSource = baseFunction
 			if (typeof source?.id === "number") {
 				try {
 					await dataService.fetch(
-						new Request(`https://internal/worker/sources/${source.id}/reschedule`, {
-							method: "POST",
-						}),
+						new Request(
+							`https://internal/worker/sources/${source.id}/reschedule`,
+							withInternalWorkerAuth({ method: "POST" }),
+						),
 					);
 				} catch (e) {
 					console.warn(`reschedule failed for new source ${source.id}:`, e);
@@ -148,9 +154,10 @@ export const updateMyNotificationSource = baseFunction
 			// must not be rolled back if reschedule fails.
 			try {
 				await dataService.fetch(
-					new Request(`https://internal/worker/sources/${ctx.data.id}/reschedule`, {
-						method: "POST",
-					}),
+					new Request(
+						`https://internal/worker/sources/${ctx.data.id}/reschedule`,
+						withInternalWorkerAuth({ method: "POST" }),
+					),
 				);
 			} catch (e) {
 				console.warn(`reschedule failed for source ${ctx.data.id}:`, e);
@@ -166,9 +173,10 @@ export const deleteMyNotificationSource = baseFunction
 		const dataService = ctx.context.dataService;
 		if (dataService) {
 			await dataService.fetch(
-				new Request(`https://internal/worker/sources/${ctx.data.id}`, {
-					method: "DELETE",
-				}),
+				new Request(
+					`https://internal/worker/sources/${ctx.data.id}`,
+					withInternalWorkerAuth({ method: "DELETE" }),
+				),
 			);
 			return { success: true };
 		}
@@ -184,9 +192,10 @@ export const triggerNotificationSource = baseFunction
 		const dataService = ctx.context.dataService;
 		if (!dataService) throw new Error("DATA_SERVICE binding not available");
 		const response = await dataService.fetch(
-			new Request(`https://internal/worker/sources/${ctx.data.id}/trigger`, {
-				method: "POST",
-			}),
+			new Request(
+				`https://internal/worker/sources/${ctx.data.id}/trigger`,
+				withInternalWorkerAuth({ method: "POST" }),
+			),
 		);
 		const result = await response.json();
 		return result as { success: boolean; error?: string; messageId?: string };

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { verifyTurnstileToken } from "@/core/turnstile";
 import { submitLeadHandler, SubmitLeadInput } from "@/core/leads/submit-lead";
 import { protectedFunctionMiddleware } from "@/core/middleware/auth";
+import { withInternalWorkerAuth } from "@/core/internal-worker-auth";
 import {
 	listLeads,
 	updateLeadStatus,
@@ -23,14 +24,17 @@ export const submitLead = createServerFn()
 			notify: dataService
 				? async (input) => {
 						const res = await dataService.fetch(
-							new Request("https://internal/worker/leads/notify", {
-								method: "POST",
-								headers: { "Content-Type": "application/json" },
-								body: JSON.stringify({
-									email: input.email,
-									createdAt: input.createdAt.toISOString(),
+							new Request(
+								"https://internal/worker/leads/notify",
+								withInternalWorkerAuth({
+									method: "POST",
+									headers: { "Content-Type": "application/json" },
+									body: JSON.stringify({
+										email: input.email,
+										createdAt: input.createdAt.toISOString(),
+									}),
 								}),
-							}),
+							),
 						);
 						if (!res.ok) {
 							throw new Error(`lead notify failed: HTTP ${res.status}`);

@@ -3,6 +3,7 @@ import { requestId } from "./middleware/request-id";
 import { errorHandler } from "./middleware/error-handler";
 import { createCorsMiddleware } from "./middleware/cors";
 import { rateLimit } from "./middleware/rate-limit";
+import { internalAuth } from "./middleware/internal-auth";
 import { healthHandler } from "./handlers/health";
 import { sourcesApp } from "./handlers/sources";
 import { leadsApp } from "./handlers/leads";
@@ -16,6 +17,7 @@ app.onError(errorHandler);
 // Public endpoint middleware
 app.use("/worker/*", createCorsMiddleware());
 app.use("/worker/*", rateLimit(100, 60_000));
+app.use("/worker/*", internalAuth());
 
 // Routes
 app.get("/worker/health", healthHandler);

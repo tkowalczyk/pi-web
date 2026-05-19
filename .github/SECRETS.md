@@ -114,8 +114,14 @@ Per [`apps/data-service/CLAUDE.md`](../apps/data-service/CLAUDE.md):
 | `DATABASE_HOST`           | both             | Neon Postgres host                              |
 | `DATABASE_USERNAME`       | both             | Neon Postgres username                          |
 | `DATABASE_PASSWORD`       | both             | Neon Postgres password                          |
+| `INTERNAL_WORKER_AUTH_SECRET` | both         | Shared random secret; must match the value configured on `user-application` for service-binding calls to data-service. |
 | `SERWERSMS_API_TOKEN`     | both             | SerwerSMS API token (optional after Phase 3)    |
 | `SERWERSMS_SENDER_NAME`   | both             | Optional sender name override                   |
 
 After Phase 3 purge, the SMS-related secrets become opt-in
 (`FEATURE_SMS_ENABLED` flag, default off).
+
+Per `apps/user-application/CLAUDE.md` and data-service internal auth, configure
+the same `INTERNAL_WORKER_AUTH_SECRET` value for `user-application` stage/prod
+as well. Without it, user-facing flows that call the data-service binding fail
+closed before reaching privileged worker endpoints.
