@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,7 +143,7 @@ function SourceDetails({ source }: { source: SourceItem }) {
 	);
 }
 
-function SourceCard({ source }: { source: SourceItem }) {
+const SourceCard = memo(function SourceCard({ source }: { source: SourceItem }) {
 	const editParams = useMemo(() => ({ sourceId: String(source.id) }), [source.id]);
 	return (
 		<Card className="group">
@@ -175,7 +175,7 @@ function SourceCard({ source }: { source: SourceItem }) {
 			</CardContent>
 		</Card>
 	);
-}
+});
 
 export function SourceList({ sources }: { sources: SourceItem[] }) {
 	const { t } = useTranslation();
