@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation, Trans } from "react-i18next";
 import { FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
@@ -5,6 +6,7 @@ import { FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
 export function Footer() {
 	const { t } = useTranslation();
 	const currentYear = new Date().getFullYear();
+	const copyrightValues = useMemo(() => ({ year: currentYear }), [currentYear]);
 
 	const socialLinks = [
 		{
@@ -32,7 +34,7 @@ export function Footer() {
 						<p className="text-muted-foreground">
 							<Trans
 								i18nKey="footer.copyright"
-								values={{ year: currentYear }}
+								values={copyrightValues}
 								components={[
 									<a
 										key="link"

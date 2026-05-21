@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,6 +144,7 @@ function SourceDetails({ source }: { source: SourceItem }) {
 }
 
 function SourceCard({ source }: { source: SourceItem }) {
+	const editParams = useMemo(() => ({ sourceId: String(source.id) }), [source.id]);
 	return (
 		<Card className="group">
 			<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -164,7 +166,7 @@ function SourceCard({ source }: { source: SourceItem }) {
 				<div className="flex items-center justify-end gap-2">
 					<TriggerButton sourceId={source.id} />
 					<Button variant="ghost" size="sm" asChild>
-						<Link to="/app/sources/$sourceId/edit" params={{ sourceId: String(source.id) }}>
+						<Link to="/app/sources/$sourceId/edit" params={editParams}>
 							<Pencil className="h-4 w-4" />
 						</Link>
 					</Button>
