@@ -3,6 +3,18 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation, Trans } from "react-i18next";
 import { FaXTwitter, FaLinkedin, FaGithub } from "react-icons/fa6";
 
+const COPYRIGHT_COMPONENTS = [
+	<a
+		key="link"
+		href="https://auditmos.com"
+		target="_blank"
+		rel="noopener noreferrer"
+		className="hover:underline"
+	>
+		Auditmos OU
+	</a>,
+];
+
 export function Footer() {
 	const { t } = useTranslation();
 	const currentYear = new Date().getFullYear();
@@ -35,17 +47,7 @@ export function Footer() {
 							<Trans
 								i18nKey="footer.copyright"
 								values={copyrightValues}
-								components={[
-									<a
-										key="link"
-										href="https://auditmos.com"
-										target="_blank"
-										rel="noopener noreferrer"
-										className="hover:underline"
-									>
-										Auditmos OU
-									</a>,
-								]}
+								components={COPYRIGHT_COMPONENTS}
 							/>
 						</p>
 					</div>

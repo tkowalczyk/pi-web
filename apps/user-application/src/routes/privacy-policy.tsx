@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm";
 import { LandingNav } from "@/components/navigation/landing-nav";
 import { Footer } from "@/components/landing/footer";
 
+const REMARK_PLUGINS = [remarkGfm];
+
 export const Route = createFileRoute("/privacy-policy")({
 	component: PrivacyPolicyPage,
 });
@@ -32,7 +34,7 @@ function PrivacyPolicyPage() {
 							<div>
 								<h3 className="text-lg">{t("privacyPolicy.whatFor")}</h3>
 								<div className="text-muted-foreground">
-									<ReactMarkdown remarkPlugins={[remarkGfm]}>
+									<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 										{t("privacyPolicy.whatForContent")}
 									</ReactMarkdown>
 								</div>
@@ -44,7 +46,7 @@ function PrivacyPolicyPage() {
 							<div>
 								<h3 className="text-lg">{t("privacyPolicy.whatStored")}</h3>
 								<div className="text-muted-foreground">
-									<ReactMarkdown remarkPlugins={[remarkGfm]}>
+									<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 										{t("privacyPolicy.whatStoredContent")}
 									</ReactMarkdown>
 								</div>
@@ -81,7 +83,7 @@ function PrivacyPolicyPage() {
 					<section>
 						<h2 className="text-primary border-b pb-2">{t("privacyPolicy.whoWeAre")}</h2>
 						<div className="text-muted-foreground mt-4">
-							<ReactMarkdown remarkPlugins={[remarkGfm]}>
+							<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 								{t("privacyPolicy.whoWeAreContent")}
 							</ReactMarkdown>
 						</div>
@@ -115,7 +117,7 @@ function PrivacyPolicyPage() {
 					<section>
 						<h2 className="text-primary border-b pb-2">{t("privacyPolicy.howCollected")}</h2>
 						<div className="text-muted-foreground mt-4">
-							<ReactMarkdown remarkPlugins={[remarkGfm]}>
+							<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 								{t("privacyPolicy.howCollectedContent")}
 							</ReactMarkdown>
 						</div>
@@ -144,7 +146,7 @@ function PrivacyPolicyPage() {
 					<section>
 						<h2 className="text-primary border-b pb-2">{t("privacyPolicy.thirdParties")}</h2>
 						<div className="mt-4 text-sm [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-zinc-300 [&_td]:dark:border-zinc-700 [&_td]:px-6 [&_td]:py-3 [&_th]:border [&_th]:border-zinc-300 [&_th]:dark:border-zinc-700 [&_th]:bg-zinc-100 [&_th]:dark:bg-zinc-800 [&_th]:px-6 [&_th]:py-3 [&_th]:font-semibold [&_th]:text-left">
-							<ReactMarkdown remarkPlugins={[remarkGfm]}>
+							<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 								{t("privacyPolicy.thirdPartiesContent")}
 							</ReactMarkdown>
 						</div>

@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm";
 import { LandingNav } from "@/components/navigation/landing-nav";
 import { Footer } from "@/components/landing/footer";
 
+const REMARK_PLUGINS = [remarkGfm];
+
 export const Route = createFileRoute("/terms-of-service")({
 	component: TermsOfServicePage,
 });
@@ -55,7 +57,7 @@ function TermsOfServicePage() {
 						<ol className="list-decimal ml-6 mt-4 space-y-2 text-muted-foreground">
 							<li>{t("termsOfService.access.item1")}</li>
 							<li>
-								<ReactMarkdown remarkPlugins={[remarkGfm]}>
+								<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 									{t("termsOfService.access.item2")}
 								</ReactMarkdown>
 							</li>

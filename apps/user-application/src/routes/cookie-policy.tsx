@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm";
 import { LandingNav } from "@/components/navigation/landing-nav";
 import { Footer } from "@/components/landing/footer";
 
+const REMARK_PLUGINS = [remarkGfm];
+
 export const Route = createFileRoute("/cookie-policy")({
 	component: CookiePolicyPage,
 });
@@ -98,7 +100,7 @@ function CookiePolicyPage() {
 					<section>
 						<h2 className="text-primary border-b pb-2">{t("cookiePolicy.versionTitle")}</h2>
 						<div className="mt-4 text-sm [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-zinc-300 [&_td]:dark:border-zinc-700 [&_td]:px-6 [&_td]:py-3 [&_th]:border [&_th]:border-zinc-300 [&_th]:dark:border-zinc-700 [&_th]:bg-zinc-100 [&_th]:dark:bg-zinc-800 [&_th]:px-6 [&_th]:py-3 [&_th]:font-semibold [&_th]:text-left">
-							<ReactMarkdown remarkPlugins={[remarkGfm]}>
+							<ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
 								{t("cookiePolicy.versionContent")}
 							</ReactMarkdown>
 						</div>
