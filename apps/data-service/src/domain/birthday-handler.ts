@@ -60,7 +60,7 @@ function isLeapYear(year: number): boolean {
 	return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
 
-function resolveBirthdayDate(monthDay: string, year: number): string {
+export function resolveBirthdayDate(monthDay: string, year: number): string {
 	const [month, day] = monthDay.split("-").map(Number);
 	if (month === 2 && day === 29 && !isLeapYear(year)) {
 		return `${year}-03-01`;
