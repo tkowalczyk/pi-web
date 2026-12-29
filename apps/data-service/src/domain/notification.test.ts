@@ -164,6 +164,28 @@ describe("renderSourceToPayload", () => {
 		expect(payload.body).not.toContain("Tata");
 	});
 
+	it.each([
+		["2027-03-01", "Leap baby"],
+		["2028-02-29", "Leap baby"],
+		["2028-03-01", "Family birthdays"],
+	])("renders the scheduled leap-day birthday on %s", (scheduledDate, expectedName) => {
+		const source: SourceData = {
+			id: 99,
+			name: "Family birthdays",
+			type: "birthday",
+			config: { birthdays: [{ name: "Leap baby", date: "02-29" }] },
+		};
+
+		const payload = renderSourceToPayload(source, {
+			channelId: 5,
+			recipient: "chat-456",
+			scheduledDate,
+			notificationType: "day_before",
+		});
+
+		expect(payload.body).toContain(expectedName);
+	});
+
 	it("renders a generic source type with minimal payload", () => {
 		const source: SourceData = {
 			id: 5,

@@ -1,5 +1,9 @@
 import type { NotificationPayload } from "@repo/data-ops/channels/port";
-import { renderMessage as renderBirthdayMessage, type BirthdayEntry } from "./birthday-handler";
+import {
+	renderMessage as renderBirthdayMessage,
+	resolveBirthdayDate,
+	type BirthdayEntry,
+} from "./birthday-handler";
 import { renderMessage, type WasteCollectionConfig } from "./waste-collection-handler";
 
 // ─── Schedule types ────────────────────────────────────────────────
@@ -116,8 +120,10 @@ function renderWasteCollection(source: SourceData, ctx: RenderContext): Notifica
 
 function renderBirthday(source: SourceData, ctx: RenderContext): NotificationPayload {
 	const config = source.config as unknown as { birthdays: BirthdayEntry[] };
-	const scheduledMd = ctx.scheduledDate.slice(5); // "YYYY-MM-DD" → "MM-DD"
-	const match = config.birthdays.find((b) => b.date === scheduledMd);
+	const year = Number(ctx.scheduledDate.slice(0, 4));
+	const match = config.birthdays.find(
+		(b) => resolveBirthdayDate(b.date, year) === ctx.scheduledDate,
+	);
 	const birthdayName = match?.name ?? source.name;
 	const body = renderBirthdayMessage(config, birthdayName);
 
